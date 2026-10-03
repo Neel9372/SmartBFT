@@ -1,0 +1,26 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+
+# Fabric artifacts & binaries
+network/bin/
+network/channel-artifacts/
+network/organizations/peerOrganizations/
+network/organizations/ordererOrganizations/
+network/*.tar.gz
+network/log.txt
+network/install-fabric.sh
+
+# Chaincode build & vendor
+chaincode/banking/banking
+chaincode/banking/vendor/
+
+# Vite dist
+frontend/dist/
+frontend/.vite/
+
+# Logs
+*.log
