@@ -35,16 +35,21 @@ export function startNormalSimulation(req, res) {
     simulationState.sentRequests++;
 
     const clientId = `client-user-${Math.floor(1 + Math.random() * 3)}`;
-    const accounts = ['ACC1001', 'ACC1002', 'ACC1003'];
-    const from = accounts[Math.floor(Math.random() * accounts.length)];
-    let to = accounts[Math.floor(Math.random() * accounts.length)];
-    while (to === from) {
-      to = accounts[Math.floor(Math.random() * accounts.length)];
-    }
+    const txSeq = simulationState.sentRequests;
+    const uniqueAccId = `NORM-${Date.now()}-${txSeq}`;
 
     try {
       await stpe.executeProtectedTransaction(clientId, async () => {
-        return await submitTransaction('Transfer', from, to, '10', 'Simulated Normal Transfer');
+        try {
+          return await submitTransaction('CreateAccount', uniqueAccId, `User ${clientId}`, `${clientId}@example.com`, '100');
+        } catch (err) {
+          // Retry once on transient Fabric endorsement abort (gRPC code 10)
+          if (err?.code === 10 || String(err?.message).includes('failed to collect enough transaction endorsements')) {
+            await new Promise((r) => setTimeout(r, 150));
+            return await submitTransaction('CreateAccount', uniqueAccId, `User ${clientId}`, `${clientId}@example.com`, '100');
+          }
+          throw err;
+        }
       });
       simulationState.accepted++;
     } catch (err) {
@@ -78,15 +83,18 @@ export function startFloodSimulation(req, res) {
     intervalHandle: null,
   };
 
-  const delayMs = Math.max(20, Math.floor(1000 / ratePerSec));
+  const delayMs = Math.max(10, Math.floor(1000 / ratePerSec));
 
   simulationState.intervalHandle = setInterval(async () => {
     if (!simulationState.active) return;
     simulationState.sentRequests++;
 
+    const txSeq = simulationState.sentRequests;
+    const spamAccId = `FLOOD-${Date.now()}-${txSeq}`;
+
     try {
       await stpe.executeProtectedTransaction(attackerClientId, async () => {
-        return await submitTransaction('Deposit', 'ACC1001', '1', 'Flooding Spam Deposit');
+        return await submitTransaction('CreateAccount', spamAccId, 'Spam Bot', 'bot@flood.local', '1');
       });
       simulationState.accepted++;
     } catch (err) {

@@ -277,7 +277,7 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
             <input
               type="range"
               min="10"
-              max="50"
+              max="100"
               step="5"
               value={floodRate}
               onChange={(e) => setFloodRate(Number(e.target.value))}

@@ -6,12 +6,12 @@ class SmartTransactionProtectionEngine {
     this.maxQueueSize = 50; // Maximum allowed pending queue capacity
     this.rateLimitPerSecond = 5; // Max transactions/sec allowed per client
     this.burstThreshold = 10; // Requests within 1 second considered burst attack
-    this.queueTimeoutMs = 8000; // 8 seconds max queue wait time
+    this.queueTimeoutMs = 15000; // 15 seconds max queue wait time
 
     // In-memory bounded queue
     this.queue = [];
     this.isProcessing = false;
-    this.concurrencyLimit = 1; // Process 2 blockchain transactions concurrently
+    this.concurrencyLimit = 5; // Process up to 5 blockchain transactions concurrently
     this.activeWorkers = 0;
 
     // Rate limiting tracking: Map<clientId, { timestamps: number[] }>
@@ -103,36 +103,40 @@ class SmartTransactionProtectionEngine {
     let clientRecord = this.clientRequestMap.get(clientId);
 
     if (!clientRecord) {
-      clientRecord = { timestamps: [] };
+      clientRecord = { timestamps: [], attemptTimestamps: [] };
       this.clientRequestMap.set(clientId, clientRecord);
     }
 
-    // Keep timestamps from the last 1 second
-    clientRecord.timestamps = clientRecord.timestamps.filter((ts) => now - ts < 1000);
-    clientRecord.timestamps.push(now);
+    // Track all incoming attempts in the last 1 second for burst detection
+    clientRecord.attemptTimestamps = clientRecord.attemptTimestamps.filter((ts) => now - ts < 1000);
+    clientRecord.attemptTimestamps.push(now);
 
-    const countInLastSecond = clientRecord.timestamps.length;
+    const attemptRate = clientRecord.attemptTimestamps.length;
 
     // Check for Burst Flooding Anomaly
-    if (countInLastSecond > this.burstThreshold) {
+    if (attemptRate > this.burstThreshold) {
       this.logEvent({
         clientId,
         type: 'BURST_ATTACK',
         status: 'WARNING',
-        reason: `Abnormal burst detected: ${countInLastSecond} req/s exceeds threshold (${this.burstThreshold})`,
+        reason: `Abnormal burst detected: ${attemptRate} req/s exceeds threshold (${this.burstThreshold})`,
       });
     }
 
-    // Rate limit check
-    if (countInLastSecond > this.rateLimitPerSecond) {
+    // Sliding window of allowed requests in the last 1 second
+    clientRecord.timestamps = clientRecord.timestamps.filter((ts) => now - ts < 1000);
+
+    // Rate limit check (only record timestamp if request is allowed)
+    if (clientRecord.timestamps.length >= this.rateLimitPerSecond) {
       return {
         allowed: false,
-        reason: `Rate limit exceeded (${countInLastSecond} req/s > ${this.rateLimitPerSecond}/s)`,
-        count: countInLastSecond,
+        reason: `Rate limit exceeded (${attemptRate} req/s > ${this.rateLimitPerSecond}/s)`,
+        count: attemptRate,
       };
     }
 
-    return { allowed: true, count: countInLastSecond };
+    clientRecord.timestamps.push(now);
+    return { allowed: true, count: clientRecord.timestamps.length };
   }
 
   // 5. Main Interceptor: Handles incoming transaction execution with STPE
@@ -159,11 +163,14 @@ class SmartTransactionProtectionEngine {
       } catch (err) {
         const latency = Date.now() - startTime;
         this.recordLatency(latency);
+        const detailMsg = Array.isArray(err.details) && err.details.length > 0
+          ? ` (${err.details.map((d) => `${d.mspId || d.address}: ${d.message}`).join('; ')})`
+          : '';
         this.logEvent({
           clientId,
           type: 'TRANSACTION',
           status: 'FAILED',
-          reason: err.message || 'Blockchain Execution Error',
+          reason: `${err.message || 'Blockchain Execution Error'}${detailMsg}`,
           latency,
         });
         throw err;
@@ -240,14 +247,15 @@ class SmartTransactionProtectionEngine {
   }
 
   // 6. Queue Processing Worker Loop
-  async processQueue() {
-    if (this.activeWorkers >= this.concurrencyLimit || this.queue.length === 0) {
-      return;
+  processQueue() {
+    while (this.activeWorkers < this.concurrencyLimit && this.queue.length > 0) {
+      const item = this.queue.shift();
+      if (!item) break;
+      this.runWorker(item);
     }
+  }
 
-    const item = this.queue.shift();
-    if (!item) return;
-
+  async runWorker(item) {
     clearTimeout(item.timeoutHandle);
     this.activeWorkers++;
     this.metrics.activeWorkers = this.activeWorkers;
@@ -272,12 +280,15 @@ class SmartTransactionProtectionEngine {
     } catch (err) {
       const latency = Date.now() - item.startTime;
       this.recordLatency(latency);
+      const detailMsg = Array.isArray(err.details) && err.details.length > 0
+        ? ` (${err.details.map((d) => `${d.mspId || d.address}: ${d.message}`).join('; ')})`
+        : '';
 
       this.logEvent({
         clientId: item.clientId,
         type: 'TRANSACTION',
         status: 'FAILED',
-        reason: err.message || 'Blockchain Execution Error',
+        reason: `${err.message || 'Blockchain Execution Error'}${detailMsg}`,
         latency,
       });
 
