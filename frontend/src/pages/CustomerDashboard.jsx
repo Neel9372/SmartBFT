@@ -140,7 +140,9 @@ export default function CustomerDashboard() {
             onChange={(e) => setSelectedAccountId(e.target.value)}
             className="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-500 focus:outline-none"
           >
-            {allAccounts.map((acc) => (
+            {allAccounts
+              .filter((acc) => !acc.id?.startsWith('FLOOD-') && !acc.id?.startsWith('NORM-'))
+              .map((acc) => (
               <option key={acc.id} value={acc.id}>
                 {acc.id} — {acc.owner} (${Number(acc.balance).toLocaleString()})
               </option>

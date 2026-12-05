@@ -8,6 +8,16 @@ import api from './api/client';
 export default function App() {
   const [activeTab, setActiveTab] = useState('customer'); // 'customer' | 'admin' | 'simulator'
   const [stpeStatus, setStpeStatus] = useState(true);
+  const [theme, setTheme] = useState(() => localStorage.getItem('smartbft-theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light-theme', theme === 'light');
+    localStorage.setItem('smartbft-theme', theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   useEffect(() => {
     fetchStpeStatus();
@@ -46,13 +56,15 @@ export default function App() {
         onToggleStpe={handleToggleStpe}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* Main Page Content */}
       <main className="flex-1 p-6 md:p-8">
         {activeTab === 'customer' && <CustomerDashboard />}
         {activeTab === 'admin' && (
-          <AdminDashboard stpeStatus={stpeStatus} onToggleStpe={handleToggleStpe} />
+          <AdminDashboard stpeStatus={stpeStatus} onToggleStpe={handleToggleStpe} theme={theme} />
         )}
         {activeTab === 'simulator' && (
           <AttackSimulator stpeStatus={stpeStatus} onToggleStpe={handleToggleStpe} />

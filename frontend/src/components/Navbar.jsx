@@ -1,8 +1,8 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ShieldCheck, ShieldAlert, Cpu, User, LogOut, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, Cpu, User, Sun, Moon } from 'lucide-react';
 
-export default function Navbar({ stpeStatus, onToggleStpe, activeTab, setActiveTab }) {
+export default function Navbar({ stpeStatus, onToggleStpe, activeTab, setActiveTab, theme, onToggleTheme }) {
   const { user, logout, switchUser } = useAuth();
 
   const demoUsers = [
@@ -67,7 +67,26 @@ export default function Navbar({ stpeStatus, onToggleStpe, activeTab, setActiveT
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center space-x-4">
+      <div className="flex items-center space-x-3">
+        {/* Theme Toggle (Dark / White Projector Mode) */}
+        <button
+          onClick={onToggleTheme}
+          title={theme === 'light' ? 'Switch to Dark Blue Theme' : 'Switch to White Projector Theme'}
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700/70 bg-slate-800/80 text-slate-200 hover:bg-slate-700/80 transition-all"
+        >
+          {theme === 'light' ? (
+            <>
+              <Moon className="w-4 h-4 text-slate-900" />
+              <span>Dark</span>
+            </>
+          ) : (
+            <>
+              <Sun className="w-4 h-4 text-amber-400" />
+              <span>Light</span>
+            </>
+          )}
+        </button>
+
         {/* STPE Global Badge / Quick Toggle */}
         <button
           onClick={onToggleStpe}

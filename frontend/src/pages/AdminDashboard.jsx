@@ -31,7 +31,8 @@ import {
   Legend,
 } from 'recharts';
 
-export default function AdminDashboard({ stpeStatus, onToggleStpe }) {
+export default function AdminDashboard({ stpeStatus, onToggleStpe, theme = 'dark' }) {
+  const isLight = theme === 'light';
   const [metrics, setMetrics] = useState(null);
   const [logs, setLogs] = useState([]);
   const [networkInfo, setNetworkInfo] = useState(null);
@@ -241,13 +242,20 @@ export default function AdminDashboard({ stpeStatus, onToggleStpe }) {
                     <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 10 }} />
-                <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '11px' }} />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                <Area type="monotone" dataKey="tps" name="TPS" stroke="#0ea5e9" fillOpacity={1} fill="url(#colorTps)" strokeWidth={2} />
-                <Area type="monotone" dataKey="queueLength" name="Queue Depth" stroke="#f59e0b" fillOpacity={1} fill="url(#colorQueue)" strokeWidth={2} />
+                <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#86efac' : '#1e293b'} />
+                <XAxis dataKey="time" stroke={isLight ? '#000000' : '#64748b'} tick={{ fontSize: 10, fill: isLight ? '#000000' : '#94a3b8' }} />
+                <YAxis stroke={isLight ? '#000000' : '#64748b'} tick={{ fontSize: 10, fill: isLight ? '#000000' : '#94a3b8' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: isLight ? '#ffffff' : '#0f172a',
+                    borderColor: isLight ? '#16a34a' : '#334155',
+                    color: isLight ? '#000000' : '#f1f5f9',
+                    fontSize: '11px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px', color: isLight ? '#000000' : '#cbd5e1' }} />
+                <Area type="monotone" dataKey="tps" name="TPS" stroke={isLight ? '#16a34a' : '#0ea5e9'} fillOpacity={1} fill="url(#colorTps)" strokeWidth={2} />
+                <Area type="monotone" dataKey="queueLength" name="Queue Depth" stroke={isLight ? '#ca8a04' : '#f59e0b'} fillOpacity={1} fill="url(#colorQueue)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -265,12 +273,19 @@ export default function AdminDashboard({ stpeStatus, onToggleStpe }) {
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={timeSeriesData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 10 }} />
-                <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '11px' }} />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                <Line type="monotone" dataKey="latency" name="Avg Latency (ms)" stroke="#818cf8" strokeWidth={2} dot={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#fde047' : '#1e293b'} />
+                <XAxis dataKey="time" stroke={isLight ? '#000000' : '#64748b'} tick={{ fontSize: 10, fill: isLight ? '#000000' : '#94a3b8' }} />
+                <YAxis stroke={isLight ? '#000000' : '#64748b'} tick={{ fontSize: 10, fill: isLight ? '#000000' : '#94a3b8' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: isLight ? '#ffffff' : '#0f172a',
+                    borderColor: isLight ? '#ca8a04' : '#334155',
+                    color: isLight ? '#000000' : '#f1f5f9',
+                    fontSize: '11px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px', color: isLight ? '#000000' : '#cbd5e1' }} />
+                <Line type="monotone" dataKey="latency" name="Avg Latency (ms)" stroke={isLight ? '#16a34a' : '#818cf8'} strokeWidth={2.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
