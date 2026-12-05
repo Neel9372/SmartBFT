@@ -194,7 +194,7 @@ export default function AdminDashboard({ stpeStatus, onToggleStpe }) {
           <div className="text-2xl font-black text-emerald-400 mt-1">
             {metrics?.acceptedRequests || 0}
           </div>
-          <p className="text-[10px] text-emerald-500/80 mt-1">Committed to ledger</p>
+          <p className="text-[10px] text-emerald-500/80 mt-1">Accepted by STPE</p>
         </div>
 
         {/* Card 5: Rejected */}
@@ -211,9 +211,9 @@ export default function AdminDashboard({ stpeStatus, onToggleStpe }) {
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Consensus</span>
           <div className="text-2xl font-black text-emerald-400 mt-1 flex items-center space-x-1.5">
             <CheckCircle2 className="w-5 h-5 text-emerald-400 inline" />
-            <span>4 / 4</span>
+            <span>4 Orderers</span>
           </div>
-          <p className="text-[10px] text-slate-400 mt-1">Orderers (f=1 BFT)</p>
+          <p className="text-[10px] text-slate-400 mt-1">Configured orderers · SmartBFT</p>
         </div>
       </div>
 
@@ -382,7 +382,7 @@ export default function AdminDashboard({ stpeStatus, onToggleStpe }) {
                   </div>
                   <span className="flex items-center space-x-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>ONLINE</span>
+                    <span>CONFIGURED</span>
                   </span>
                 </div>
               ))

@@ -43,8 +43,21 @@ type TransactionEvent struct {
 	Description string  `json:"description"`
 }
 
+// Helper to retrieve deterministic transaction timestamp from proposal
+func getTxTimestamp(ctx contractapi.TransactionContextInterface) (string, error) {
+	txTimestamp, err := ctx.GetStub().GetTxTimestamp()
+	if err != nil {
+		return "", fmt.Errorf("failed to get transaction timestamp: %v", err)
+	}
+	return time.Unix(txTimestamp.Seconds, int64(txTimestamp.Nanos)).UTC().Format(time.RFC3339), nil
+}
+
 // InitLedger initializes the ledger with default demo banking accounts
 func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) error {
+	ts, err := getTxTimestamp(ctx)
+	if err != nil {
+		ts = "2026-01-01T00:00:00Z"
+	}
 	accounts := []Account{
 		{
 			ID:        "ACC1001",
@@ -52,8 +65,8 @@ func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) 
 			Email:     "alice@example.com",
 			Balance:   5000.00,
 			Status:    "ACTIVE",
-			CreatedAt: time.Now().UTC().Format(time.RFC3339),
-			UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+			CreatedAt: ts,
+			UpdatedAt: ts,
 		},
 		{
 			ID:        "ACC1002",
@@ -61,8 +74,8 @@ func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) 
 			Email:     "bob@example.com",
 			Balance:   3500.00,
 			Status:    "ACTIVE",
-			CreatedAt: time.Now().UTC().Format(time.RFC3339),
-			UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+			CreatedAt: ts,
+			UpdatedAt: ts,
 		},
 		{
 			ID:        "ACC1003",
@@ -70,12 +83,19 @@ func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) 
 			Email:     "charlie@example.com",
 			Balance:   10000.00,
 			Status:    "ACTIVE",
-			CreatedAt: time.Now().UTC().Format(time.RFC3339),
-			UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+			CreatedAt: ts,
+			UpdatedAt: ts,
 		},
 	}
 
 	for _, account := range accounts {
+		exists, err := s.AccountExists(ctx, account.ID)
+		if err != nil {
+			return fmt.Errorf("failed to check account %s: %v", account.ID, err)
+		}
+		if exists {
+			continue
+		}
 		accountJSON, err := json.Marshal(account)
 		if err != nil {
 			return fmt.Errorf("failed to marshal demo account: %v", err)
@@ -114,7 +134,10 @@ func (s *SmartContract) CreateAccount(ctx contractapi.TransactionContextInterfac
 		return nil, fmt.Errorf("the account %s already exists", id)
 	}
 
-	now := time.Now().UTC().Format(time.RFC3339)
+	now, err := getTxTimestamp(ctx)
+	if err != nil {
+		return nil, err
+	}
 	account := Account{
 		ID:        id,
 		Owner:     owner,
@@ -194,8 +217,13 @@ func (s *SmartContract) Deposit(ctx contractapi.TransactionContextInterface, id 
 		return nil, fmt.Errorf("account %s is not active (current status: %s)", id, account.Status)
 	}
 
+	now, err := getTxTimestamp(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	account.Balance += amount
-	account.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	account.UpdatedAt = now
 
 	accountJSON, err := json.Marshal(account)
 	if err != nil {
@@ -242,8 +270,13 @@ func (s *SmartContract) Withdraw(ctx contractapi.TransactionContextInterface, id
 		return nil, fmt.Errorf("insufficient balance: account has %.2f, attempted to withdraw %.2f", account.Balance, amount)
 	}
 
+	now, err := getTxTimestamp(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	account.Balance -= amount
-	account.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	account.UpdatedAt = now
 
 	accountJSON, err := json.Marshal(account)
 	if err != nil {
@@ -301,7 +334,10 @@ func (s *SmartContract) Transfer(ctx contractapi.TransactionContextInterface, fr
 		return nil, fmt.Errorf("insufficient funds for transfer: sender %s balance is %.2f, required %.2f", fromId, fromAccount.Balance, amount)
 	}
 
-	now := time.Now().UTC().Format(time.RFC3339)
+	now, err := getTxTimestamp(ctx)
+	if err != nil {
+		return nil, err
+	}
 	fromAccount.Balance -= amount
 	fromAccount.UpdatedAt = now
 

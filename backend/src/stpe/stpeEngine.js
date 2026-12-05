@@ -11,7 +11,7 @@ class SmartTransactionProtectionEngine {
     // In-memory bounded queue
     this.queue = [];
     this.isProcessing = false;
-    this.concurrencyLimit = 2; // Process 2 blockchain transactions concurrently
+    this.concurrencyLimit = 1; // Process 2 blockchain transactions concurrently
     this.activeWorkers = 0;
 
     // Rate limiting tracking: Map<clientId, { timestamps: number[] }>
@@ -314,7 +314,7 @@ class SmartTransactionProtectionEngine {
   }
 
   startMetricsTimer() {
-    setInterval(() => {
+    this.metricsTimer = setInterval(() => {
       const now = Date.now();
       // Calculate current TPS (transactions in last 2 seconds / 2)
       this.recentTxTimestamps = this.recentTxTimestamps.filter((ts) => now - ts < 2000);
