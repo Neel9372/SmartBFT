@@ -7,9 +7,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('smartbft_user');
     return saved ? JSON.parse(saved) : {
-      id: 'user-alice',
-      name: 'Alice Johnson',
-      email: 'alice@example.com',
+      id: 'user-krish',
+      name: 'Krish',
+      email: 'krish@example.com',
       role: 'CUSTOMER',
       accountId: 'ACC1001',
     };

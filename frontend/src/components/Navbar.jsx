@@ -7,9 +7,9 @@ export default function Navbar({ stpeStatus, onToggleStpe, activeTab, setActiveT
 
   const demoUsers = [
     { id: 'user-admin', name: 'Admin', role: 'ADMIN', accountId: 'ACC1001' },
-    { id: 'user-alice', name: 'Alice (ACC1001)', role: 'CUSTOMER', accountId: 'ACC1001' },
-    { id: 'user-bob', name: 'Bob (ACC1002)', role: 'CUSTOMER', accountId: 'ACC1002' },
-    { id: 'user-charlie', name: 'Charlie (ACC1003)', role: 'CUSTOMER', accountId: 'ACC1003' },
+    { id: 'user-krish', name: 'Krish (ACC1001)', role: 'CUSTOMER', accountId: 'ACC1001' },
+    { id: 'user-neel', name: 'Neel (ACC1002)', role: 'CUSTOMER', accountId: 'ACC1002' },
+    { id: 'user-naushad', name: 'Naushad (ACC1003)', role: 'CUSTOMER', accountId: 'ACC1003' },
   ];
 
   return (

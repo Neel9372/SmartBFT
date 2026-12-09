@@ -144,7 +144,7 @@ export default function CustomerDashboard() {
               .filter((acc) => !acc.id?.startsWith('FLOOD-') && !acc.id?.startsWith('NORM-'))
               .map((acc) => (
               <option key={acc.id} value={acc.id}>
-                {acc.id} — {acc.owner} (${Number(acc.balance).toLocaleString()})
+                {acc.id} — {acc.owner} (₹{Number(acc.balance).toLocaleString('en-IN')})
               </option>
             ))}
           </select>
@@ -172,7 +172,7 @@ export default function CustomerDashboard() {
                   Current Ledger Balance
                 </span>
                 <div className="text-3xl font-extrabold text-white mt-1">
-                  ${account ? Number(account.balance).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
+                  ₹{account ? Number(account.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'}
                 </div>
               </div>
               <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">
@@ -306,10 +306,10 @@ export default function CustomerDashboard() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Amount (USD demo currency)
+                Amount (INR / ₹ demo currency)
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-2.5 text-slate-400 font-bold">$</span>
+                <span className="absolute left-4 top-2.5 text-slate-400 font-bold">₹</span>
                 <input
                   type="number"
                   step="0.01"
@@ -404,7 +404,7 @@ export default function CustomerDashboard() {
                       <span>{new Date(record.timestamp).toLocaleString()}</span>
                     </td>
                     <td className="py-3 px-4 font-bold text-white">
-                      ${record.value ? Number(record.value.balance).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
+                      ₹{record.value ? Number(record.value.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00'}
                     </td>
                     <td className="py-3 px-4">
                       <span className="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded text-[10px] font-semibold border border-emerald-500/20">

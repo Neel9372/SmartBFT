@@ -61,8 +61,8 @@ func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) 
 	accounts := []Account{
 		{
 			ID:        "ACC1001",
-			Owner:     "Alice Johnson",
-			Email:     "alice@example.com",
+			Owner:     "Krish",
+			Email:     "krish@example.com",
 			Balance:   5000.00,
 			Status:    "ACTIVE",
 			CreatedAt: ts,
@@ -70,8 +70,8 @@ func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) 
 		},
 		{
 			ID:        "ACC1002",
-			Owner:     "Bob Smith",
-			Email:     "bob@example.com",
+			Owner:     "Neel",
+			Email:     "neel@example.com",
 			Balance:   3500.00,
 			Status:    "ACTIVE",
 			CreatedAt: ts,
@@ -79,8 +79,8 @@ func (s *SmartContract) InitLedger(ctx contractapi.TransactionContextInterface) 
 		},
 		{
 			ID:        "ACC1003",
-			Owner:     "Charlie Brown",
-			Email:     "charlie@example.com",
+			Owner:     "Naushad",
+			Email:     "naushad@example.com",
 			Balance:   10000.00,
 			Status:    "ACTIVE",
 			CreatedAt: ts,

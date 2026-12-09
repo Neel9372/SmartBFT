@@ -1,11 +1,24 @@
 import { evaluateTransaction, submitTransaction } from '../fabric/gateway.js';
 import { stpe } from '../stpe/stpeEngine.js';
 
+const DISPLAY_ACCOUNT_OVERRIDES = {
+  ACC1001: { owner: 'Krish', email: 'krish@example.com' },
+  ACC1002: { owner: 'Neel', email: 'neel@example.com' },
+  ACC1003: { owner: 'Naushad', email: 'naushad@example.com' },
+};
+
+function applyDisplayOverrides(account) {
+  if (!account || !account.id) return account;
+  const override = DISPLAY_ACCOUNT_OVERRIDES[account.id];
+  return override ? { ...account, ...override } : account;
+}
+
 // 1. Get All Accounts from Ledger
 export async function getAllAccounts(req, res) {
   try {
     const accounts = await evaluateTransaction('GetAllAccounts');
-    return res.json({ success: true, accounts: accounts || [] });
+    const normalized = (accounts || []).map(applyDisplayOverrides);
+    return res.json({ success: true, accounts: normalized });
   } catch (err) {
     console.error('Error in getAllAccounts:', err);
     return res.status(500).json({ success: false, error: err.message });
@@ -20,7 +33,7 @@ export async function getAccount(req, res) {
     if (!account) {
       return res.status(404).json({ success: false, error: `Account ${id} not found` });
     }
-    return res.json({ success: true, account });
+    return res.json({ success: true, account: applyDisplayOverrides(account) });
   } catch (err) {
     console.error(`Error in getAccount (${req.params.id}):`, err);
     return res.status(500).json({ success: false, error: err.message });
@@ -85,8 +98,8 @@ export async function deposit(req, res) {
 
     return res.json({
       success: true,
-      message: `Deposit of $${amount} to ${accountId} successful`,
-      account: result.data,
+      message: `Deposit of ₹${amount} to ${accountId} successful`,
+      account: applyDisplayOverrides(result.data),
       latency: result.latency,
     });
   } catch (err) {
@@ -115,8 +128,8 @@ export async function withdraw(req, res) {
 
     return res.json({
       success: true,
-      message: `Withdrawal of $${amount} from ${accountId} successful`,
-      account: result.data,
+      message: `Withdrawal of ₹${amount} from ${accountId} successful`,
+      account: applyDisplayOverrides(result.data),
       latency: result.latency,
     });
   } catch (err) {
@@ -145,8 +158,8 @@ export async function transfer(req, res) {
 
     return res.json({
       success: true,
-      message: `Transfer of $${amount} from ${senderId} to ${receiverId} successful`,
-      senderAccount: result.data,
+      message: `Transfer of ₹${amount} from ${senderId} to ${receiverId} successful`,
+      senderAccount: applyDisplayOverrides(result.data),
       latency: result.latency,
     });
   } catch (err) {

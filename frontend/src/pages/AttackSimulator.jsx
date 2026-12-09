@@ -22,6 +22,8 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
     sentRequests: 0,
     accepted: 0,
     rejected: 0,
+    normal: { active: false, targetRate: 0, sentRequests: 0, accepted: 0, rejected: 0 },
+    flood: { active: false, targetRate: 0, sentRequests: 0, accepted: 0, rejected: 0 },
   });
 
   const [metrics, setMetrics] = useState(null);
@@ -87,10 +89,10 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
     }
   };
 
-  const handleStop = async () => {
+  const handleStop = async (mode = 'all') => {
     setLoadingAction(true);
     try {
-      await api.post('/simulation/stop');
+      await api.post('/simulation/stop', { mode });
       fetchSimulationStatus();
     } catch (err) {
       console.error('Error stopping simulation:', err);
@@ -159,7 +161,7 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
                 <span>Simulation Status:</span>
                 <span
                   className={`font-mono ${
-                    simulationState.mode === 'ATTACK_FLOOD'
+                    simulationState.mode.includes('ATTACK_FLOOD')
                       ? 'text-rose-400'
                       : simulationState.mode === 'NORMAL_TRAFFIC'
                       ? 'text-sky-400'
@@ -177,12 +179,12 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
 
           {simulationState.active && (
             <button
-              onClick={handleStop}
+              onClick={() => handleStop('all')}
               disabled={loadingAction}
               className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-600/20 transition flex items-center space-x-1.5"
             >
               <Square className="w-4 h-4 fill-current" />
-              <span>STOP SIMULATION</span>
+              <span>STOP ALL</span>
             </button>
           )}
         </div>
@@ -239,22 +241,33 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
               className="w-full accent-sky-500"
             />
             <p className="text-[11px] text-slate-500 pt-1">
-              Legitimate user transfer rate within configured STPE rate limits.
+              Legitimate user rate within STPE limits (can run simultaneously with Flood Attack).
             </p>
+            <div className="flex items-center justify-between pt-1 text-[11px] font-mono">
+              <span className="text-emerald-400">Accepted: {simulationState.normal?.accepted || 0}</span>
+              <span className="text-rose-400">Rejected: {simulationState.normal?.rejected || 0}</span>
+            </div>
           </div>
 
-          <button
-            onClick={handleStartNormal}
-            disabled={simulationState.active || loadingAction}
-            className={`w-full py-3 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 ${
-              simulationState.active
-                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                : 'bg-sky-500 hover:bg-sky-600 shadow-sky-500/20'
-            }`}
-          >
-            <Play className="w-4 h-4 fill-current" />
-            <span>Launch Normal Traffic</span>
-          </button>
+          {simulationState.normal?.active ? (
+            <button
+              onClick={() => handleStop('normal')}
+              disabled={loadingAction}
+              className="w-full py-3 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              <span>Stop Normal Traffic</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleStartNormal}
+              disabled={loadingAction}
+              className="w-full py-3 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 bg-sky-500 hover:bg-sky-600 shadow-sky-500/20"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Launch Normal Traffic</span>
+            </button>
+          )}
         </div>
 
         {/* Scenario 2 & 3: Flooding Attack Generator */}
@@ -284,22 +297,33 @@ export default function AttackSimulator({ stpeStatus, onToggleStpe }) {
               className="w-full accent-rose-500"
             />
             <p className="text-[11px] text-slate-500 pt-1">
-              Spams deposits to overwhelm queue and test BFT consensus behavior.
+              Spams transactions to test STPE rate-limiting and BFT consensus (can run alongside Normal Traffic).
             </p>
+            <div className="flex items-center justify-between pt-1 text-[11px] font-mono">
+              <span className="text-emerald-400">Accepted: {simulationState.flood?.accepted || 0}</span>
+              <span className="text-rose-400">Blocked: {simulationState.flood?.rejected || 0}</span>
+            </div>
           </div>
 
-          <button
-            onClick={handleStartFlood}
-            disabled={simulationState.active || loadingAction}
-            className={`w-full py-3 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 ${
-              simulationState.active
-                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                : 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
-            }`}
-          >
-            <Play className="w-4 h-4 fill-current" />
-            <span>Launch Flooding Attack ({floodRate} req/s)</span>
-          </button>
+          {simulationState.flood?.active ? (
+            <button
+              onClick={() => handleStop('flood')}
+              disabled={loadingAction}
+              className="w-full py-3 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-amber-500/20"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              <span>Stop Flooding Attack</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleStartFlood}
+              disabled={loadingAction}
+              className="w-full py-3 rounded-xl text-xs font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Launch Flooding Attack ({floodRate} req/s)</span>
+            </button>
+          )}
         </div>
       </div>
 

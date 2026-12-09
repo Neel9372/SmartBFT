@@ -1,9 +1,8 @@
 import { submitTransaction } from '../fabric/gateway.js';
 import { stpe } from '../stpe/stpeEngine.js';
 
-let simulationState = {
+let normalState = {
   active: false,
-  mode: 'IDLE', // 'NORMAL', 'FLOOD', 'IDLE'
   targetRate: 0,
   sentRequests: 0,
   accepted: 0,
@@ -11,16 +10,24 @@ let simulationState = {
   intervalHandle: null,
 };
 
-// 1. Start Normal Legitimate Traffic Simulation
+let floodState = {
+  active: false,
+  targetRate: 0,
+  sentRequests: 0,
+  accepted: 0,
+  rejected: 0,
+  intervalHandle: null,
+};
+
+// 1. Start Normal Legitimate Traffic Simulation (independent of flood)
 export function startNormalSimulation(req, res) {
-  if (simulationState.active) {
-    stopSimulationInternal();
+  if (normalState.active) {
+    stopNormalInternal();
   }
 
   const ratePerSec = parseInt(req.body.rate, 10) || 2; // default 2 req/sec
-  simulationState = {
+  normalState = {
     active: true,
-    mode: 'NORMAL_TRAFFIC',
     targetRate: ratePerSec,
     sentRequests: 0,
     accepted: 0,
@@ -30,12 +37,12 @@ export function startNormalSimulation(req, res) {
 
   const delayMs = Math.floor(1000 / ratePerSec);
 
-  simulationState.intervalHandle = setInterval(async () => {
-    if (!simulationState.active) return;
-    simulationState.sentRequests++;
+  normalState.intervalHandle = setInterval(async () => {
+    if (!normalState.active) return;
+    normalState.sentRequests++;
 
     const clientId = `client-user-${Math.floor(1 + Math.random() * 3)}`;
-    const txSeq = simulationState.sentRequests;
+    const txSeq = normalState.sentRequests;
     const uniqueAccId = `NORM-${Date.now()}-${txSeq}`;
 
     try {
@@ -51,9 +58,9 @@ export function startNormalSimulation(req, res) {
           throw err;
         }
       });
-      simulationState.accepted++;
+      normalState.accepted++;
     } catch (err) {
-      simulationState.rejected++;
+      normalState.rejected++;
     }
   }, delayMs);
 
@@ -64,18 +71,17 @@ export function startNormalSimulation(req, res) {
   });
 }
 
-// 2. Start Flooding / Burst Attack Simulation
+// 2. Start Flooding / Burst Attack Simulation (can run alongside normal traffic)
 export function startFloodSimulation(req, res) {
-  if (simulationState.active) {
-    stopSimulationInternal();
+  if (floodState.active) {
+    stopFloodInternal();
   }
 
   const ratePerSec = parseInt(req.body.rate, 10) || 25; // default 25 req/sec high-volume flood
   const attackerClientId = req.body.attackerId || 'attacker-botnet-01';
 
-  simulationState = {
+  floodState = {
     active: true,
-    mode: 'ATTACK_FLOOD',
     targetRate: ratePerSec,
     sentRequests: 0,
     accepted: 0,
@@ -85,20 +91,20 @@ export function startFloodSimulation(req, res) {
 
   const delayMs = Math.max(10, Math.floor(1000 / ratePerSec));
 
-  simulationState.intervalHandle = setInterval(async () => {
-    if (!simulationState.active) return;
-    simulationState.sentRequests++;
+  floodState.intervalHandle = setInterval(async () => {
+    if (!floodState.active) return;
+    floodState.sentRequests++;
 
-    const txSeq = simulationState.sentRequests;
+    const txSeq = floodState.sentRequests;
     const spamAccId = `FLOOD-${Date.now()}-${txSeq}`;
 
     try {
       await stpe.executeProtectedTransaction(attackerClientId, async () => {
         return await submitTransaction('CreateAccount', spamAccId, 'Spam Bot', 'bot@flood.local', '1');
       });
-      simulationState.accepted++;
+      floodState.accepted++;
     } catch (err) {
-      simulationState.rejected++;
+      floodState.rejected++;
     }
   }, delayMs);
 
@@ -109,23 +115,39 @@ export function startFloodSimulation(req, res) {
   });
 }
 
-// 3. Stop Simulation
+// 3. Stop Simulation ('normal' | 'flood' | 'all')
 export function stopSimulation(req, res) {
-  stopSimulationInternal();
+  const mode = req.body?.mode || 'all';
+  if (mode === 'normal') {
+    stopNormalInternal();
+  } else if (mode === 'flood') {
+    stopFloodInternal();
+  } else {
+    stopNormalInternal();
+    stopFloodInternal();
+  }
+
   return res.json({
     success: true,
-    message: 'Traffic simulation stopped',
+    message: `Traffic simulation stopped (${mode})`,
     state: getStatusData(),
   });
 }
 
-function stopSimulationInternal() {
-  if (simulationState.intervalHandle) {
-    clearInterval(simulationState.intervalHandle);
-    simulationState.intervalHandle = null;
+function stopNormalInternal() {
+  if (normalState.intervalHandle) {
+    clearInterval(normalState.intervalHandle);
+    normalState.intervalHandle = null;
   }
-  simulationState.active = false;
-  simulationState.mode = 'IDLE';
+  normalState.active = false;
+}
+
+function stopFloodInternal() {
+  if (floodState.intervalHandle) {
+    clearInterval(floodState.intervalHandle);
+    floodState.intervalHandle = null;
+  }
+  floodState.active = false;
 }
 
 // 4. Get Simulation Status
@@ -137,12 +159,35 @@ export function getSimulationStatus(req, res) {
 }
 
 function getStatusData() {
+  const bothActive = normalState.active && floodState.active;
+  const mode = bothActive
+    ? 'NORMAL + ATTACK_FLOOD'
+    : normalState.active
+    ? 'NORMAL_TRAFFIC'
+    : floodState.active
+    ? 'ATTACK_FLOOD'
+    : 'IDLE';
+
   return {
-    active: simulationState.active,
-    mode: simulationState.mode,
-    targetRate: simulationState.targetRate,
-    sentRequests: simulationState.sentRequests,
-    accepted: simulationState.accepted,
-    rejected: simulationState.rejected,
+    active: normalState.active || floodState.active,
+    mode,
+    targetRate: (normalState.active ? normalState.targetRate : 0) + (floodState.active ? floodState.targetRate : 0),
+    sentRequests: normalState.sentRequests + floodState.sentRequests,
+    accepted: normalState.accepted + floodState.accepted,
+    rejected: normalState.rejected + floodState.rejected,
+    normal: {
+      active: normalState.active,
+      targetRate: normalState.targetRate,
+      sentRequests: normalState.sentRequests,
+      accepted: normalState.accepted,
+      rejected: normalState.rejected,
+    },
+    flood: {
+      active: floodState.active,
+      targetRate: floodState.targetRate,
+      sentRequests: floodState.sentRequests,
+      accepted: floodState.accepted,
+      rejected: floodState.rejected,
+    },
   };
 }
